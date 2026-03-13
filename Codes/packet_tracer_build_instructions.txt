@@ -1,0 +1,77 @@
+Packet Tracer Build Instructions - ECE Department Network
+--------------------------------------------------------
+
+This document lists step-by-step actions to create the Packet Tracer simulation matching the design.
+
+1) Add Devices
+   - Router (e.g., 2911)
+   - Main Multilayer Switch (3560/3650) - name: MAIN-SW
+   - Wireless LAN Controller (WLC 3504)
+   - Servers (Generic Server x2)
+   - Lab Switch A (3560), Lab Switch B (2960)
+   - Lecture Hall Switches A (3560 8-port) and B (2960 8-port) for each hall
+   - Staff Switch (2960)
+   - Admin Switch (2960)
+   - Access Points: 16 for halls (4 per hall), 2 for staff
+   - PCs, VoIP Phones, Printers as per counts
+
+2) Physical Connections (use Copper Straight-Through)
+   - MAIN-SW Gi1/0/1 -> Router Gi0/0 (Router LAN)
+   - MAIN-SW Gi1/0/2 -> LectureHall1 SwitchA Gi0/1 (repeat for other halls)
+   - MAIN-SW Gi1/0/3 -> Lab Switch A Gi1/0/1
+   - MAIN-SW Gi1/0/4 -> Admin Switch Gi0/1
+   - MAIN-SW Gi1/0/5 -> Infrastructure Server (Server0)
+   - MAIN-SW Gi1/0/6 -> Wireless LAN Controller
+   - MAIN-SW Gi1/0/7 -> Staff Switch Gi1/0/1
+   - MAIN-SW Gi1/0/8 -> Application Server (Server1)
+
+   Lab Switch A Gi1/0/2 -> Lab Switch B Gi0/1
+   Lecture Hall Switch A Gi1/1 -> Lecture Hall Switch B Gi0/1
+   Staff Switch -> VoIP Phone -> PC per room (daisy chain)
+
+3) VLAN Configuration (logical steps)
+   - Create VLANs: 10 (Admin), 20 (Staff), 30 (Student), 40 (Guest), 50 (Servers)
+   - Assign access ports (PCs, Phones, Printers) to appropriate VLANs on access switches
+   - Configure trunk ports between distribution switches and MAIN-SW (allow VLANs 10,20,30,40,50)
+   - Configure SVI on MAIN-SW for each VLAN with IP addresses:
+       VLAN10: 192.168.10.1/24, VLAN20: 192.168.20.1/24, VLAN30: 192.168.30.1/24,
+       VLAN40: 192.168.40.1/24, VLAN50: 192.168.50.1/24
+
+4) Server Setup
+   - Infrastructure Server: set static IP 192.168.50.2/24, default gw 192.168.50.1
+       - Enable DHCP service: create pools for VLANs with ranges as per plan
+       - Enable DNS service: add internal host records
+   - Application Server: set static IP 192.168.50.3/24
+       - Configure HTTP service, File Server (FTP/SMB), and RADIUS (for 802.1X)
+
+5) Wireless Configuration
+   - Connect APs to respective access switches; configure as lightweight APs managed by WLC
+   - On the WLC, create SSIDs: ECE-Staff (map to VLAN20), ECE-Student (map to VLAN30), ECE-Guest (map to VLAN40)
+   - Configure 802.1X on WLC pointing to RADIUS server (192.168.50.3)
+
+6) Router Configuration
+   - Configure NAT/PAT for Internet access
+   - Configure default route to ISP on Router
+   - Configure static route on Router for internal 192.168.x.0/24 networks if required
+
+7) Security - ACLs and Remote Access
+   - On MAIN-SW, create ACLs to permit/deny traffic between VLANs as per design:
+       - Deny VLAN30, VLAN40 -> VLAN50
+       - Allow VLAN10, VLAN20 -> VLAN50
+       - Allow necessary management ports (SSH, HTTPS) from Admin VLAN only
+   - For remote secure access (academic staff to MIS):
+       - Implement VPN on Router (IPSec or SSL VPN) and restrict VPN user profiles to staff group
+       - Alternatively, implement Remote Access via RADIUS + VPN policies
+
+8) Testing
+   - Verify VLAN isolation using ping tests between PCs in different VLANs
+   - Verify DHCP assignment per VLAN
+   - Verify RADIUS authentication for ECE-Staff and ECE-Student SSIDs
+   - Verify Guest SSID has Internet-only access (no LAN access)
+   - Take screenshots for submission
+
+9) Save Packet Tracer file (.pkt)
+
+Notes:
+- Use 1 Gbps links for uplinks and server ports; set PCs and phones to 100 Mbps where simulatable.
+- For VoIP, configure QoS if required (not mandatory for simulation).
